@@ -40,9 +40,15 @@ set ( UNIT_TESTS ON )
 option(COMPILE_EXECUTABLE "Whether to compile the executable" ON)
 
 # Bring in shared interface libraries so usage requirements propagate.
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../cCommonMacros ${CMAKE_CURRENT_BINARY_DIR}/cCommonMacros)
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../cCommonTypes ${CMAKE_CURRENT_BINARY_DIR}/cCommonTypes)
-
+# Guarded with if(NOT TARGET ...) so a dependency already added by another
+# project (e.g. when this driver is itself pulled in as a dependency) is not
+# added a second time, which would be a CMake duplicate-target error.
+if( NOT TARGET cCommonMacros )
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../cCommonMacros ${CMAKE_CURRENT_BINARY_DIR}/cCommonMacros)
+endif()
+if( NOT TARGET cCommonTypes )
+    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../cCommonTypes ${CMAKE_CURRENT_BINARY_DIR}/cCommonTypes)
+endif()
 add_subdirectory(cErrorDriverLib)
 
 if( UNIT_TESTS )
@@ -60,7 +66,9 @@ if( UNIT_TESTS )
 endif()
 
 
-if( COMPILE_EXECUTABLE )
+# Only build the dev app when this is the top-level project, not when another
+# driver includes this one as a dependency.
+if( COMPILE_EXECUTABLE AND PROJECT_IS_TOP_LEVEL )
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/app/CMakeLists.txt)
         add_subdirectory(app)
     endif()

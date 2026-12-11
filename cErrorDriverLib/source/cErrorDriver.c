@@ -291,7 +291,7 @@ sErrorCompact_t createErrorCompact( uint16_t errorCode,
 {    
     sErrorInfo_t errorInfo = { 0 };
     sErrorCompact_t * retValue = &errorInfo._compact;
-    uint16_t writeCheck = ERROR_NONE;
+    sErrorCompact_t writeCheck = BLANK_ERROR_STRUCT;
     size_t errorMessageLength = 0;
     uint8_t const * errorMessagePtr = errorMessage;
     uint8_t const * filenamePtr = moduleName;
@@ -410,13 +410,13 @@ sErrorCompact_t createErrorCompact( uint16_t errorCode,
                                                                  (uint8_t*)&errorInfo, 
                                                                  sizeof( sErrorInfo_t ), 
                                                                  VERIFY_MEMORY_WRITE );
-                if( writeCheck != ERROR_NONE )
+                if( writeCheck._errorCode != ERROR_NONE )
                 {
 #if ( ERROR_LOGGING == DEF_TRUE )
                         (void)THIS->logMessageFunction( THIS->_driverControl._driverInfo._moduleID, 
                                                   __LINE__, 
                                                   LOGGING_TYPE_CRITICAL, 
-                                                  "Error Driver: Failed to write error info to memory. Error Code: 0x%04X", writeCheck );
+                                                  "Error Driver: Failed to write error info to memory. Error Code: 0x%04X", writeCheck._errorCode );
 #endif
                 }
             }

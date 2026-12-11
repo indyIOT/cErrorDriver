@@ -31,9 +31,9 @@ namespace
     constexpr uint16_t kErrorDriverModuleId = 31905U;
     const char * const kErrorDriverModuleName = "cErrorDriver";
 
-    uint16_t fakeReadMemory( uint32_t address, uint8_t * const readBuffer, size_t readSize )
+    sErrorCompact_t fakeReadMemory( uint32_t address, uint8_t * const readBuffer, size_t readSize, size_t * const amountRead )
     {
-        uint16_t returnValue = 0U;
+        sErrorCompact_t returnValue = { 0U };
         if( address < ( kFakeMemoryWords * sizeof( uint32_t ) ) )
         {
             if( readBuffer != nullptr && readSize != 0U )
@@ -43,7 +43,8 @@ namespace
                     readSize = ( kFakeMemoryWords * sizeof( uint32_t ) ) - address;
                 }
                 memcpy( readBuffer, reinterpret_cast<uint8_t*>( &gFakeMemory[0] ) + address, readSize );
-                returnValue = static_cast<uint16_t>( readSize );
+                *amountRead = readSize;
+                returnValue._errorCode = 0U;
             }
         }
         return returnValue;
@@ -55,29 +56,32 @@ namespace
      *        returned the byte count on success, which cErrorDriver.c's write-failure
      *        check (writeCheck != ERROR_NONE) misread as a failure on every successful write.
      */
-    uint16_t fakeWriteMemory( uint32_t const address, uint8_t * const data, size_t const writeLength, bool const verifyWrite )
+    sErrorCompact_t fakeWriteMemory( uint32_t const address, uint8_t * const data, size_t const writeLength, bool const verifyWrite )
     {
         (void)verifyWrite;
-        uint16_t returnValue = 1U; // non-zero => failure
+        sErrorCompact_t returnValue = { 0U };
+        returnValue._errorCode = 1U;
         if( ( data != nullptr ) &&
             ( writeLength != 0U ) &&
             ( address < ( kFakeMemoryWords * sizeof( uint32_t ) ) ) &&
             ( ( address + writeLength ) <= ( kFakeMemoryWords * sizeof( uint32_t ) ) ) )
         {
             memcpy( reinterpret_cast<uint8_t*>( &gFakeMemory[0] ) + address, data, writeLength );
-            returnValue = 0U; // ERROR_NONE => success
+            returnValue._errorCode = 0U; // ERROR_NONE => success
         }
         return returnValue;
     }
 
     /** @brief Always fails, regardless of input. Used to exercise the write-failure logging path. */
-    uint16_t fakeWriteMemoryAlwaysFails( uint32_t const address, uint8_t * const data, size_t const writeLength, bool const verifyWrite )
+    sErrorCompact_t fakeWriteMemoryAlwaysFails( uint32_t const address, uint8_t * const data, size_t const writeLength, bool const verifyWrite )
     {
+             sErrorCompact_t returnValue = { 0U };
+        returnValue._errorCode = 0xACU;
         (void)address;
         (void)data;
         (void)writeLength;
         (void)verifyWrite;
-        return 0xACU; // arbitrary non-zero failure code
+        return returnValue; // arbitrary non-zero failure code
     }
 
     sErrorCompact_t fakeLogCallback( uint16_t moduleId,
